@@ -178,10 +178,6 @@ async function refreshGoogleSheetsAccessTokenWithConfig(input: {
 export async function getDropboxAccessToken() {
   const dbConfig = await getDropboxProviderConfig();
 
-  if (dbConfig.accessToken) {
-    return dbConfig.accessToken;
-  }
-
   if (isTokenFresh(tokenCache.dropbox)) {
     return tokenCache.dropbox!.accessToken;
   }
@@ -194,11 +190,11 @@ export async function getDropboxAccessToken() {
     });
   }
 
-  const envAccessToken = process.env.DROPBOX_ACCESS_TOKEN?.trim();
-
-  if (envAccessToken) {
-    return envAccessToken;
+  if (dbConfig.accessToken) {
+    return dbConfig.accessToken;
   }
+
+  const envAccessToken = process.env.DROPBOX_ACCESS_TOKEN?.trim();
 
   if (
     hasValue(process.env.DROPBOX_REFRESH_TOKEN) &&
@@ -212,15 +208,15 @@ export async function getDropboxAccessToken() {
     });
   }
 
+  if (envAccessToken) {
+    return envAccessToken;
+  }
+
   throw new ReceiptsApiError(500, "Dropbox credentials are not configured");
 }
 
 export async function getGoogleSheetsAccessToken() {
   const dbConfig = await getGoogleSheetsProviderConfig();
-
-  if (dbConfig.accessToken) {
-    return dbConfig.accessToken;
-  }
 
   if (isTokenFresh(tokenCache.googleSheets)) {
     return tokenCache.googleSheets!.accessToken;
@@ -234,11 +230,11 @@ export async function getGoogleSheetsAccessToken() {
     });
   }
 
-  const envAccessToken = process.env.GOOGLE_SHEETS_ACCESS_TOKEN?.trim();
-
-  if (envAccessToken) {
-    return envAccessToken;
+  if (dbConfig.accessToken) {
+    return dbConfig.accessToken;
   }
+
+  const envAccessToken = process.env.GOOGLE_SHEETS_ACCESS_TOKEN?.trim();
 
   const envClientId =
     process.env.GOOGLE_SHEETS_CLIENT_ID ?? process.env.AUTH_GOOGLE_ID ?? null;
@@ -257,6 +253,10 @@ export async function getGoogleSheetsAccessToken() {
       clientId: envClientId!,
       clientSecret: envClientSecret!,
     });
+  }
+
+  if (envAccessToken) {
+    return envAccessToken;
   }
 
   throw new ReceiptsApiError(500, "Google Sheets credentials are not configured");
