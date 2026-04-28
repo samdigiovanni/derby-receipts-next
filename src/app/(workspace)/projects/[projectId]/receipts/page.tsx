@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { ReceiptStatus } from "@prisma/client";
+import { DeleteReceiptButton } from "@/components/receipts/delete-receipt-button";
 import { WorkspaceShell } from "@/components/receipts/workspace-shell";
 import {
+  canEditReceipt,
   getAccessibleProjectForUser,
   listReceiptsForProject,
   serializeReceipt,
@@ -96,9 +98,8 @@ export default async function ProjectReceiptsPage({
 
         <div className="grid gap-3">
           {receipts.map((receipt) => (
-            <Link
+            <div
               key={receipt.id}
-              href={`/receipts/${receipt.id}/review`}
               className="section-card-muted block p-4 transition hover:-translate-y-px"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -137,7 +138,22 @@ export default async function ProjectReceiptsPage({
                   ) : null}
                 </div>
               </div>
-            </Link>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link
+                  href={`/receipts/${receipt.id}/review`}
+                  className="inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--derby-red)] px-5 text-sm font-semibold uppercase tracking-[0.14em] text-white"
+                >
+                  {canEditReceipt(receipt) ? "Review / edit" : "View receipt"}
+                </Link>
+                {receipt.capabilities.canDelete ? (
+                  <DeleteReceiptButton
+                    receiptId={receipt.id}
+                    redirectHref={`/projects/${project.id}/receipts`}
+                  />
+                ) : null}
+              </div>
+            </div>
           ))}
 
           {receipts.length === 0 ? (

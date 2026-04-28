@@ -98,6 +98,36 @@ export async function assertReceiptAccess(receiptId: string, user: SessionUser) 
   return receipt;
 }
 
+export function canEditReceipt(receipt: Pick<HydratedReceipt, "status">) {
+  return (
+    receipt.status === ReceiptStatus.READY_FOR_REVIEW ||
+    receipt.status === ReceiptStatus.SYNC_FAILED
+  );
+}
+
+export function canDeleteReceipt(
+  receipt: Pick<HydratedReceipt, "status" | "dropboxStatus" | "sheetStatus">,
+) {
+  if (receipt.status === ReceiptStatus.SAVING) {
+    return false;
+  }
+
+  if (
+    receipt.dropboxStatus === SyncStatus.SUCCESS ||
+    receipt.sheetStatus === SyncStatus.SUCCESS
+  ) {
+    return false;
+  }
+
+  return (
+    receipt.status === ReceiptStatus.DRAFT ||
+    receipt.status === ReceiptStatus.UPLOADED ||
+    receipt.status === ReceiptStatus.PROCESSING ||
+    receipt.status === ReceiptStatus.READY_FOR_REVIEW ||
+    receipt.status === ReceiptStatus.SYNC_FAILED
+  );
+}
+
 export async function listReceiptsForProject(input: {
   projectId: string;
   user: SessionUser;
@@ -128,6 +158,26 @@ export async function listReceiptsForProject(input: {
     },
     orderBy: [{ createdAt: "desc" }],
   });
+}
+
+export async function deleteReceipt(input: {
+  receiptId: string;
+  user: SessionUser;
+}) {
+  const receipt = await assertReceiptAccess(input.receiptId, input.user);
+
+  if (!canDeleteReceipt(receipt)) {
+    throw new ReceiptsApiError(
+      400,
+      "This receipt can no longer be deleted because it has already started saving to Dropbox or the tracker.",
+    );
+  }
+
+  await db.receipt.delete({
+    where: { id: input.receiptId },
+  });
+
+  return receipt;
 }
 
 export async function markReceiptUploaded(input: {
@@ -498,5 +548,9 @@ export function serializeReceipt(receipt: HydratedReceipt) {
       attemptCount: event.attemptCount,
       createdAt: event.createdAt.toISOString(),
     })),
+    capabilities: {
+      canEdit: canEditReceipt(receipt),
+      canDelete: canDeleteReceipt(receipt),
+    },
   };
 }

@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { assertReceiptAccess, serializeReceipt } from "@/lib/receipts/receipts";
+import {
+  assertReceiptAccess,
+  deleteReceipt,
+  serializeReceipt,
+} from "@/lib/receipts/receipts";
 import { requireSessionUser, toErrorResponse } from "@/lib/receipts/auth";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +22,20 @@ export async function GET(_request: NextRequest, context: RouteContext) {
 
     return NextResponse.json({
       receipt: serializeReceipt(receipt),
+    });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function DELETE(_request: NextRequest, context: RouteContext) {
+  try {
+    const user = await requireSessionUser();
+    const { receiptId } = await context.params;
+    await deleteReceipt({ receiptId, user });
+
+    return NextResponse.json({
+      ok: true,
     });
   } catch (error) {
     return toErrorResponse(error);

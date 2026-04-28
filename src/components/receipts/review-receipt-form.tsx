@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { DeleteReceiptButton } from "@/components/receipts/delete-receipt-button";
 import {
   EXPENSE_CODE_OPTIONS,
   getExpenseDisplayLabel,
@@ -9,6 +10,7 @@ import {
 
 type ReceiptForReview = {
   id: string;
+  status: string;
   vendor: string | null;
   receiptDate: string | null;
   amount: string | null;
@@ -28,6 +30,10 @@ type ReceiptForReview = {
     googleSheetTab: string | null;
     isReady: boolean;
   } | null;
+  capabilities: {
+    canEdit: boolean;
+    canDelete: boolean;
+  };
 };
 
 type ReviewReceiptFormProps = {
@@ -53,13 +59,19 @@ export function ReviewReceiptForm({
   const [isPending, startTransition] = useTransition();
 
   const destinationReady = Boolean(receipt.destination?.isReady);
+  const canEdit = receipt.capabilities.canEdit;
+  const canDelete = receipt.capabilities.canDelete;
   const saveLabel = useMemo(() => {
+    if (!canEdit) {
+      return "Receipt already finalized";
+    }
+
     if (!destinationReady) {
       return "Admin setup required before saving";
     }
 
     return isPending ? "Saving receipt..." : "Save receipt";
-  }, [destinationReady, isPending]);
+  }, [canEdit, destinationReady, isPending]);
 
   const amountGuidance = useMemo(() => {
     if (!receipt.ocrAmountSourceLabel && receipt.ocrAmountConfidence == null) {
@@ -85,6 +97,11 @@ export function ReviewReceiptForm({
   }, [receipt.ocrAmountConfidence, receipt.ocrAmountSourceLabel]);
 
   function handleSubmit() {
+    if (!canEdit) {
+      setError("This receipt is already finalized. Create a new receipt if you need a new Dropbox or tracker entry.");
+      return;
+    }
+
     if (!vendor.trim() || !receiptDate || !amount.trim() || !expenseCode) {
       setError("Vendor, date, amount, and expense code are all required before saving.");
       return;
@@ -146,8 +163,9 @@ export function ReviewReceiptForm({
           {receipt.finalFilename || "Save receipt to final destination"}
         </h2>
         <p className="mt-2 text-sm leading-6 text-[var(--ink-soft)]">
-          Confirm the extracted values below, then we’ll save the receipt into the
-          mapped Dropbox folder and append the petty-cash row.
+          {canEdit
+            ? "Confirm the extracted values below, then we’ll save the receipt into the mapped Dropbox folder and append the petty-cash row."
+            : "This receipt has already been finalized. You can review what was saved here, and only unfinished receipts can still be deleted."}
         </p>
       </div>
 
@@ -162,6 +180,7 @@ export function ReviewReceiptForm({
               <input
                 value={vendor}
                 onChange={(event) => setVendor(event.target.value)}
+                disabled={!canEdit}
                 className="min-h-12 rounded-[1rem] border border-[var(--line)] bg-white px-4 text-[var(--ink)] outline-none transition focus:border-[var(--derby-red)]"
               />
             </label>
@@ -175,6 +194,7 @@ export function ReviewReceiptForm({
                   type="date"
                   value={receiptDate}
                   onChange={(event) => setReceiptDate(event.target.value)}
+                  disabled={!canEdit}
                   className="min-h-12 rounded-[1rem] border border-[var(--line)] bg-white px-4 text-[var(--ink)] outline-none transition focus:border-[var(--derby-red)]"
                 />
               </label>
@@ -187,6 +207,7 @@ export function ReviewReceiptForm({
                   inputMode="decimal"
                   value={amount}
                   onChange={(event) => setAmount(event.target.value)}
+                  disabled={!canEdit}
                   className="min-h-12 rounded-[1rem] border border-[var(--line)] bg-white px-4 text-[var(--ink)] outline-none transition focus:border-[var(--derby-red)]"
                 />
                 {amountGuidance ? (
@@ -204,6 +225,7 @@ export function ReviewReceiptForm({
               <select
                 value={expenseCode}
                 onChange={(event) => setExpenseCode(event.target.value)}
+                disabled={!canEdit}
                 className="min-h-12 rounded-[1rem] border border-[var(--line)] bg-white px-4 text-[var(--ink)] outline-none transition focus:border-[var(--derby-red)]"
               >
                 <option value="">Select accounting code</option>
@@ -222,6 +244,7 @@ export function ReviewReceiptForm({
               <input
                 value={currency}
                 onChange={(event) => setCurrency(event.target.value.toUpperCase())}
+                disabled={!canEdit}
                 className="min-h-12 rounded-[1rem] border border-[var(--line)] bg-white px-4 text-[var(--ink)] outline-none transition focus:border-[var(--derby-red)]"
               />
             </label>
@@ -233,6 +256,7 @@ export function ReviewReceiptForm({
               <textarea
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
+                disabled={!canEdit}
                 className="min-h-[120px] rounded-[1rem] border border-[var(--line)] bg-white px-4 py-3 text-sm leading-6 text-[var(--ink)] outline-none transition focus:border-[var(--derby-red)]"
               />
             </label>
@@ -286,13 +310,23 @@ export function ReviewReceiptForm({
 
         <button
           type="button"
-          disabled={!destinationReady || isPending}
+          disabled={!destinationReady || isPending || !canEdit}
           onClick={handleSubmit}
           className="inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--derby-red)] px-6 text-sm font-semibold uppercase tracking-[0.14em] text-white transition hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
         >
           {saveLabel}
         </button>
       </div>
+
+      {canDelete ? (
+        <div className="flex justify-end">
+          <DeleteReceiptButton
+            receiptId={receipt.id}
+            redirectHref={backHref}
+            variant="danger"
+          />
+        </div>
+      ) : null}
 
       <div className="text-sm leading-6 text-[var(--ink-soft)]">
         <span className="font-semibold text-[var(--ink)]">Progress:</span> {stage}
