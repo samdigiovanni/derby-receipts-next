@@ -18,11 +18,24 @@ if (process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET) {
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(db),
   providers,
+  trustHost: true,
+  debug: true,
   secret:
     process.env.AUTH_SECRET ??
     (process.env.NODE_ENV === "development"
       ? "derby-receipts-local-dev-secret"
       : undefined),
+  logger: {
+    error(code, ...message) {
+      console.error("[auth][error]", code, ...message);
+    },
+    warn(code, ...message) {
+      console.warn("[auth][warn]", code, ...message);
+    },
+    debug(code, ...message) {
+      console.log("[auth][debug]", code, ...message);
+    },
+  },
   pages: {
     signIn: "/login",
   },
