@@ -27,19 +27,18 @@ export default async function Home() {
           <div className="page-shell">
             <div className="page-eyebrow">Current State</div>
             <h2 className="page-title">
-              Foundation moved into its own app.
+              Receipts Upload
             </h2>
             <p className="page-subtitle">
-              The receipts API, admin integration routes, Prisma schema, and Auth.js wiring
-              now live in this standalone project. The next layer is the user and admin
-              workspace that sits on top of those routes.
+              Sign in to the hosted Derby Receipts workspace to upload, review,
+              and route receipts into Dropbox and the petty-cash tracker.
             </p>
           </div>
 
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href="/login"
-              className="inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--ink)] px-6 text-sm font-semibold uppercase tracking-[0.14em] text-white transition hover:-translate-y-px hover:bg-[var(--ink-soft)]"
+              className="inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--ink)] px-6 text-sm font-semibold uppercase tracking-[0.14em] !text-white transition hover:-translate-y-px hover:bg-[var(--ink-soft)]"
             >
               Sign in
             </Link>
