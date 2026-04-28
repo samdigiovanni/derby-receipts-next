@@ -1,9 +1,12 @@
 import { mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
 import path from "node:path";
+import { db } from "@/lib/db";
 
 const storageRoot =
   process.env.RECEIPTS_STORAGE_ROOT ??
-  path.join(process.cwd(), ".receipts-storage");
+  (process.env.VERCEL
+    ? path.join("/tmp", ".receipts-storage")
+    : path.join(process.cwd(), ".receipts-storage"));
 
 function sanitizeSegment(value: string) {
   return value
@@ -59,6 +62,7 @@ export async function persistReceiptUpload(input: {
     originalFilename,
     storageObjectKey,
     absolutePath,
+    bytes,
     sizeBytes: bytes.byteLength,
     mimeType: input.file.type || null,
   };
@@ -66,12 +70,34 @@ export async function persistReceiptUpload(input: {
 
 export async function readStoredReceipt(storageObjectKey: string) {
   const absolutePath = resolveStoragePath(storageObjectKey);
-  const bytes = await readFile(absolutePath);
 
-  return {
-    absolutePath,
-    bytes,
-  };
+  try {
+    const bytes = await readFile(absolutePath);
+
+    return {
+      absolutePath,
+      bytes,
+    };
+  } catch (fileError) {
+    const stored = await db.receipt.findFirst({
+      where: { storageObjectKey },
+      select: {
+        storageBytes: true,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+    if (stored?.storageBytes) {
+      return {
+        absolutePath,
+        bytes: Buffer.from(stored.storageBytes),
+      };
+    }
+
+    throw fileError;
+  }
 }
 
 export async function mirrorReceiptIntoDropbox(input: {

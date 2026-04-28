@@ -134,12 +134,18 @@ export async function markReceiptUploaded(input: {
   receiptId: string;
   originalFilename: string;
   storageObjectKey: string;
+  storageBytes: Uint8Array;
+  storageMimeType?: string | null;
+  storageSizeBytes: number;
 }) {
   await db.receipt.update({
     where: { id: input.receiptId },
     data: {
       originalFilename: input.originalFilename,
       storageObjectKey: input.storageObjectKey,
+      storageBytes: Buffer.from(input.storageBytes),
+      storageMimeType: input.storageMimeType ?? null,
+      storageSizeBytes: input.storageSizeBytes,
       status: ReceiptStatus.UPLOADED,
     },
   });

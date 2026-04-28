@@ -417,6 +417,9 @@ model Receipt {
   originalFilename  String?
   finalFilename     String?
   storageObjectKey  String?
+  storageBytes      Bytes?
+  storageMimeType   String?
+  storageSizeBytes  Int?
   dropboxPath       String?
   vendor            String?
   receiptDate       DateTime?

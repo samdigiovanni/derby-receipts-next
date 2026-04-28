@@ -41,6 +41,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
       receiptId,
       originalFilename: stored.originalFilename,
       storageObjectKey: stored.storageObjectKey,
+      storageBytes: stored.bytes,
+      storageMimeType: stored.mimeType,
+      storageSizeBytes: stored.sizeBytes,
     });
 
     return NextResponse.json({
